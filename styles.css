@@ -38,3 +38,5 @@ a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid #9bdc
 .video-card{overflow:hidden}
 h2{line-height:.9;text-wrap:balance}
 @media(max-width:720px){.hero{height:auto;min-height:calc(100svh - 70px);padding:36px 0 80px}.brand small{font-size:9px}}
+
+.video-card video{width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
