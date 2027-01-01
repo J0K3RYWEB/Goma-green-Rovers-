@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>GGR Admin</title>
+<style>body{font:16px system-ui;max-width:600px;margin:auto;padding:20px;background:#f3f5ee;color:#0a2618}input,textarea,select,button{width:100%;box-sizing:border-box;font:inherit;padding:12px;margin:6px 0;border:1px solid #9aab9e;border-radius:8px}button{background:#0d2b1e;color:#fff}</style></head><body>
+<h1>GGR Articles</h1>
+<div id="login"><input id="key" type="password" placeholder="Admin key"><button id="enter">Log in</button></div>
+<div id="editor" hidden><select id="pick"></select><input id="title" placeholder="Title"><textarea id="body" rows="12" placeholder="Write your article"></textarea><button id="save">Publish</button><button id="del">Delete this article</button></div>
+<p id="msg"></p>
+<script>
+const url='https://api.github.com/repos/J0K3RYWEB/Goma-green-Rovers-/contents/articles.json';
+const $=id=>document.getElementById(id);
+let key,list=[],sha;
+const head=()=>({Authorization:'Bearer '+key,Accept:'application/vnd.github+json'});
+async function load(){
+  const r=await fetch(url+'?ref=main',{headers:head(),cache:'no-store'});
+  if(r.status===404){list=[];sha=undefined}
+  else if(!r.ok)throw Error('Could not log in. Check the key.');
+  else{const f=await r.json();sha=f.sha;list=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g,'')),c=>c.charCodeAt(0))))}
+  $('pick').replaceChildren(new Option('+ New article',-1),...list.map((a,i)=>new Option(a.title,i)));
+  $('title').value=$('body').value='';
+}
+async function put(next){
+  let s='';new TextEncoder().encode(JSON.stringify(next,null,1)).forEach(b=>s+=String.fromCharCode(b));
+  const r=await fetch(url,{method:'PUT',headers:head(),body:JSON.stringify({message:'Update articles',content:btoa(s),sha,branch:'main'})});
+  if(!r.ok)throw Error('Not saved. Check the key has write access, then log in again.');
+  await load();$('msg').textContent='Saved. The website updates in a few minutes.';
+}
+async function run(fn){
+  const buttons=document.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);$('msg').textContent='Please wait…';
+  try{await fn()}catch(e){$('msg').textContent=e.message}
+  buttons.forEach(b=>b.disabled=false);
+}
+$('enter').onclick=()=>run(async()=>{key=$('key').value.trim();await load();$('login').hidden=true;$('editor').hidden=false;$('msg').textContent=''});
+$('pick').onchange=()=>{const a=list[$('pick').value]||{};$('title').value=a.title||'';$('body').value=a.body||''};
+$('save').onclick=()=>run(async()=>{
+  const i=+$('pick').value,title=$('title').value.trim(),body=$('body').value.trim();
+  if(!title||!body)throw Error('Add a title and some text.');
+  const next=[...list];
+  if(i<0)next.unshift({title,body,date:new Date().toLocaleDateString('en-GB',{dateStyle:'long'})});
+  else next[i]={...next[i],title,body};
+  await put(next);
+});
+$('del').onclick=()=>{const i=+$('pick').value;if(i<0)return;
+  if($('del').dataset.ok!=i){$('del').dataset.ok=i;$('msg').textContent='Tap Delete again to confirm.';return}
+  delete $('del').dataset.ok;run(()=>put(list.filter((_,n)=>n!==i)))};
+</script></body></html>
